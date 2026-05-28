@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Cul-de-sac / Conduit Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4EFE4;
+    --paper-2:#EDE6D6;
+    --ink:#23262F;
+    --ink-soft:#5A5648;
+    --muted:#8C8674;
+    --line:#D8CFBC;
+    --coral:#E0673C;
+    --coral-deep:#B0431F;
+    --teal:#0E9E8E;
+    --teal-deep:#0A6E63;
+    --purple:#7B5EA7;
+    --red:#C0392B;
+    --green:#1E9E5A;
+    --amber:#F2A03D;
+    --shadow:0 1px 2px rgba(40,32,16,.08),0 8px 28px rgba(40,32,16,.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 700px at 12% -8%, #FBF7EE 0%, transparent 55%),
+      radial-gradient(900px 600px at 110% 8%, #F0E8D6 0%, transparent 50%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Archivo',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:28px 22px 44px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* ---------- Header ---------- */
+  header{margin-bottom:22px;}
+  .kicker{
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--coral-deep);font-weight:700;margin:0 0 8px;
+  }
+  h1{
+    font-size:clamp(28px,4.6vw,46px);line-height:.98;margin:0;
+    font-weight:900;letter-spacing:-.02em;
+  }
+  h1 .sac{color:var(--coral-deep);}
+  h1 .con{color:var(--teal-deep);}
+  .sub{
+    margin:12px 0 0;max-width:760px;color:var(--ink-soft);
+    font-size:15.5px;line-height:1.5;font-weight:500;
+  }
+  .sub b{color:var(--ink);font-weight:700;}
+
+  /* ---------- Layout ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:26px;margin-top:24px;align-items:start;}
+  @media(max-width:880px){.grid{grid-template-columns:1fr;}}
+
+  .stage{
+    background:linear-gradient(180deg,#FCF9F1,#F4EEE1);
+    border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);padding:14px 10px 8px;position:relative;overflow:hidden;
+  }
+  .stage::before{ /* subtle grid texture */
+    content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px;mask-image:radial-gradient(120% 120% at 50% 30%,#000 40%,transparent 85%);
+  }
+  .stage-tag{
+    position:absolute;top:16px;left:18px;z-index:3;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.05em;
+    color:var(--muted);text-transform:uppercase;
+  }
+  .state-pill{
+    position:absolute;top:14px;right:16px;z-index:3;
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;font-weight:600;
+    padding:5px 11px;border-radius:999px;border:1px solid;
+    transition:.4s;letter-spacing:.02em;
+  }
+  body.hif-on  .state-pill{color:var(--coral-deep);border-color:var(--coral);background:rgba(224,103,60,.10);}
+  body.hif-off .state-pill{color:var(--teal-deep);border-color:var(--teal);background:rgba(14,158,142,.12);}
+
+  svg#map{display:block;width:100%;height:auto;position:relative;z-index:2;}
+
+  /* ---------- Panel ---------- */
+  .panel{display:flex;flex-direction:column;gap:16px;}
+  .card{
+    background:#FCF9F2;border:1px solid var(--line);border-radius:16px;
+    padding:16px 17px;box-shadow:var(--shadow);
+  }
+  .card h3{
+    margin:0 0 12px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;
+  }
+  .card h3::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  /* master switch */
+  .switch-row{display:flex;align-items:center;gap:14px;}
+  .switch{
+    --w:88px;--h:40px;
+    position:relative;width:var(--w);height:var(--h);border-radius:999px;
+    cursor:pointer;border:1px solid var(--line);flex:0 0 auto;
+    transition:background .4s,border-color .4s;
+    background:rgba(224,103,60,.16);
+  }
+  body.hif-off .switch{background:rgba(14,158,142,.18);border-color:rgba(14,158,142,.4);}
+  body.hif-on  .switch{border-color:rgba(224,103,60,.4);}
+  .knob{
+    position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22);
+    transition:left .38s cubic-bezier(.5,1.6,.5,1),background .4s;
+    display:grid;place-items:center;font-size:13px;font-weight:800;
+  }
+  body.hif-off .knob{left:53px;color:var(--teal-deep);}
+  body.hif-on  .knob{left:3px;color:var(--coral-deep);}
+  .switch-text{line-height:1.2;}
+  .switch-text .big{font-weight:800;font-size:16px;}
+  .switch-text .small{font-size:12.5px;color:var(--ink-soft);font-weight:500;}
+  .switch-text .big .on-w{color:var(--coral-deep);}
+  .switch-text .big .off-w{color:var(--teal-deep);}
+
+  .narrative{
+    margin-top:14px;font-size:13.6px;line-height:1.5;color:var(--ink-soft);font-weight:500;
+    border-left:3px solid var(--line);padding-left:12px;transition:border-color .4s;
+  }
+  body.hif-on .narrative{border-color:var(--coral);}
+  body.hif-off .narrative{border-color:var(--teal);}
+  .narrative b{color:var(--ink);font-weight:700;}
+
+  /* detail card */
+  #detail .dname{font-size:18px;font-weight:800;letter-spacing:-.01em;}
+  #detail .denz{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--coral-deep);margin-top:2px;letter-spacing:.02em;}
+  #detail .drole{font-size:13.4px;line-height:1.46;color:var(--ink-soft);margin-top:10px;font-weight:500;}
+  #detail .ddata{
+    margin-top:11px;font-family:'IBM Plex Mono',monospace;font-size:12px;
+    background:var(--paper-2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);
+  }
+  #detail .ddata.up{color:var(--coral-deep);} #detail .ddata.down{color:var(--teal-deep);}
+  #detail .hint{font-size:13px;color:var(--muted);font-weight:500;font-style:italic;}
+
+  /* inhibitor bench */
+  .bench-note{font-size:12.4px;color:var(--ink-soft);margin:-4px 0 12px;font-weight:500;line-height:1.4;}
+  .pills{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;
+    padding:7px 11px;border-radius:999px;border:1.5px solid var(--line);
+    background:#fff;color:var(--ink-soft);cursor:pointer;transition:.18s;user-select:none;
+    display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;gap:1px;
+  }
+  .pill small{font-size:9.5px;color:var(--muted);font-family:'Archivo',sans-serif;font-weight:600;letter-spacing:.04em;}
+  .pill:hover{border-color:var(--coral);}
+  .pill.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 12px rgba(192,57,43,.28);}
+  .pill.active small{color:rgba(255,255,255,.78);}
+  .readout{
+    margin-top:13px;font-size:13.4px;line-height:1.46;font-weight:600;
+    background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:20px;
+    transition:.2s;
+  }
+  .readout .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-right:7px;}
+  .readout.up    .tag{background:rgba(30,158,90,.16);color:var(--green);}
+  .readout.down  .tag{background:rgba(192,57,43,.14);color:var(--red);}
+  .readout.ns    .tag{background:var(--line);color:var(--ink-soft);}
+  .bench-disabled{opacity:.42;pointer-events:none;filter:grayscale(.4);}
+  .bench-lock{font-size:11.5px;color:var(--muted);margin-top:10px;font-style:italic;font-weight:500;}
+
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:9px 16px;}
+  .lg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft);font-weight:600;}
+  .sw{width:16px;height:16px;border-radius:5px;flex:0 0 auto;}
+  .sw.dot{border-radius:50%;width:13px;height:13px;}
+
+  .foot{margin-top:22px;font-size:12px;color:var(--muted);line-height:1.55;font-weight:500;max-width:1000px;}
+  .foot b{color:var(--ink-soft);}
+
+  /* ---------- SVG element styling & state transitions ---------- */
+  #map text{font-family:'Archivo',sans-serif;}
+  .seg{stroke:var(--coral);stroke-width:7;fill:none;stroke-linecap:round;transition:stroke .45s,opacity .45s;}
+  .enzlbl{font-size:11px;font-weight:600;fill:var(--ink-soft);font-family:'IBM Plex Mono',monospace !important;}
+  .stname{font-weight:800;letter-spacing:-.01em;fill:#fff;}
+  .station{cursor:pointer;}
+  .st-box{transition:filter .45s,opacity .45s,fill .45s;}
+  .hit{fill:transparent;cursor:pointer;}
+
+  /* conduit (below the PDH gate) — dim under HIF-on, lit under HIF-off */
+  .conduit{transition:opacity .5s,stroke .5s;}
+  body.hif-on  .conduit{opacity:.18;}
+  body.hif-off .conduit{opacity:1;}
+  body.rescue  .conduit{opacity:1;}
+
+  /* dead-end spurs + stations — bright under HIF-on, ghosted under HIF-off / rescue */
+  .deadend{transition:opacity .5s;}
+  body.hif-off .deadend{opacity:.2;}
+  body.rescue  .deadend{opacity:.28;}
+  .closed-x{opacity:0;transition:opacity .5s;}
+  body.hif-off .closed-x{opacity:.55;}
+
+  /* proliferation glow */
+  #prolif-box{transition:filter .5s,opacity .5s;}
+  body.hif-on  #prolif-box{opacity:.4;filter:saturate(.25);}
+  body.hif-off #prolif-box{opacity:1;filter:none;}
+  body.rescue  #prolif-box{opacity:1;filter:none;}
+  #prolif-glow{opacity:0;transition:opacity .6s;}
+  body.hif-off #prolif-glow,body.rescue #prolif-glow{opacity:1;}
+
+  /* glutamine feed only when conduit flows */
+  #glutamine{opacity:0;transition:opacity .5s;}
+  body.hif-off #glutamine{opacity:1;}
+
+  /* gates */
+  .gate-closed,.gate-open{transition:opacity .4s;}
+  .nooutlet{transition:opacity .45s;}
+  body.hif-off .nooutlet,body.rescue .nooutlet{opacity:0 !important;}
+
+  .roundabout{transition:opacity .45s;}
+  body.hif-off .roundabout,body.rescue .roundabout{opacity:.12 !important;}
+
+  /* pulse animations */
+  @keyframes pilepulse{0%{transform:scale(1);}50%{transform:scale(1.14);}100%{transform:scale(1);}}
+  .pulse{animation:pilepulse .5s ease;transform-box:fill-box;transform-origin:center;}
+  @keyframes prolifpulse{0%{transform:scale(1);}40%{transform:scale(1.09);}100%{transform:scale(1);}}
+  .prolifpulse{animation:prolifpulse .6s ease;transform-box:fill-box;transform-origin:center;}
+
+  /* roundabout dash spin */
+  @keyframes spin{to{stroke-dashoffset:-80;}}
+  #ra-ring{stroke-dasharray:6 8;animation:spin 2.4s linear infinite;}
+
+  .selected-ring{opacity:0;}
+</style>
+</head>
+<body class="hif-on">
+<div class="wrap">
+  <header>
+    <p class="kicker">Cardiac Metabolism · Interactive Mechanism</p>
+    <h1>The <span class="sac">Cul-de-sac</span> / <span class="con">Conduit</span> Model</h1>
+    <p class="sub">A single switch decides where glucose carbon goes in the cardiomyocyte. When <b>HIF-1α is active</b>, carbon is shunted into dead-end products and the cell stops dividing. Switch HIF-1α <b>off</b> and the same carbon is rerouted through citrate and ACLY into de novo fatty acids — the conduit that fuels proliferation. <b>Flip the switch and watch the carbon reroute.</b></p>
+  </header>
+
+  <div class="grid">
+    <!-- ============ MAP ============ -->
+    <div class="stage" id="stage">
+      <div class="stage-tag">carbon transit system</div>
+      <div class="state-pill" id="statePill">HIF-1α · ACTIVE</div>
+      <svg id="map" viewBox="0 0 720 900" aria-label="Metabolic transit map">
+        <defs>
+          <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="6"/>
+          </filter>
+          <radialGradient id="prolifGrad" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#27c977"/><stop offset="100%" stop-color="#0E9E8E"/>
+          </radialGradient>
+        </defs>
+
+        <!-- ===== CONDUIT (lower trunk: pyruvate -> proliferation) ===== -->
+        <g class="conduit">
+          <path class="seg" style="stroke:var(--teal)" d="M360 300 L360 818"/>
+          <!-- citrate shuttle little kink label area handled by stations -->
+        </g>
+
+        <!-- ===== UPPER TRUNK (always coral): glucose -> g6p -> pyruvate ===== -->
+        <path class="seg" d="M360 60 L360 300"/>
+
+        <!-- ===== glutamine feed (purple) ===== -->
+        <g id="glutamine">
+          <path d="M120 540 Q200 470 352 462" fill="none" stroke="var(--purple)" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="120" cy="540" r="9" fill="var(--purple)"/>
+          <text x="120" y="566" text-anchor="middle" font-size="12" font-weight="700" fill="var(--purple)">Glutamine</text>
+        </g>
+
+        <!-- ===== DEAD-END SPURS ===== -->
+        <!-- Glycogen (from G6P, right) -->
+        <g class="deadend" id="spur-glycogen-g">
+          <path class="seg" style="stroke:var(--coral-deep)" d="M360 150 L560 150"/>
+          <text class="enzlbl" x="455" y="140" text-anchor="middle">GYS1</text>
+        </g>
+        <!-- Lactate (from pyruvate, left) -->
+        <g class="deadend" id="spur-lactate-g">
+          <path class="seg" style="stroke:var(--coral-deep)" d="M360 300 L168 300"/>
+          <text class="enzlbl" x="262" y="290" text-anchor="middle">LDHA</text>
+        </g>
+        <!-- TCA overflow (from roundabout, right) -->
+        <g class="deadend" id="spur-overflow-g">
+          <path class="seg" style="stroke:var(--coral-deep)" d="M360 340 L560 340"/>
+        </g>
+
+        <!-- ===== ROUNDABOUT (the literal cul-de-sac, just above the closed gate) ===== -->
+        <g class="roundabout" id="roundabout">
+          <circle cx="360" cy="340" r="20" fill="none" stroke="var(--coral)" stroke-width="5" opacity=".35"/>
+          <circle id="ra-ring" cx="360" cy="340" r="20" fill="none" stroke="var(--coral-deep)" stroke-width="3.5"/>
+        </g>
+
+        <!-- ===== PDH / PDK1 GATE ===== -->
+        <g id="pdhgate">
+          <g class="gate-closed" id="pdh-closed">
+            <rect x="318" y="372" width="84" height="13" rx="6" fill="var(--red)"/>
+            <text x="360" y="404" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--red)">PDK1 ⊣ PDH</text>
+          </g>
+          <g class="gate-open" id="pdh-open" opacity="0">
+            <circle cx="360" cy="378" r="13" fill="var(--green)"/>
+            <path d="M353 378 l5 5 l9 -11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="360" y="404" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--green)">PDH open</text>
+          </g>
+        </g>
+        <!-- NO OUTLET sign -->
+        <g class="nooutlet" id="nooutlet">
+          <rect x="404" y="316" width="86" height="30" rx="5" fill="#fff" stroke="var(--red)" stroke-width="2.5"/>
+          <text x="447" y="336" text-anchor="middle" font-size="11" font-weight="800" fill="var(--red)">NO OUTLET</text>
+        </g>
+
+        <!-- ===== ACLY GATE ===== -->
+        <g id="aclygate" class="conduit">
+          <rect id="acly-bar" x="320" y="624" width="80" height="11" rx="5" fill="var(--teal-deep)"/>
+          <text class="enzlbl" x="430" y="633" style="fill:var(--teal-deep)">ACLY</text>
+          <g id="acly-block" opacity="0">
+            <rect x="320" y="624" width="80" height="11" rx="5" fill="var(--red)"/>
+          </g>
+        </g>
+
+        <!-- ===== PROLIFERATION GLOW ===== -->
+        <circle id="prolif-glow" cx="360" cy="818" r="46" fill="url(#prolifGrad)" filter="url(#soft)" opacity="0"/>
+
+        <!-- ===== TOKEN LAYER ===== -->
+        <g id="tokens"></g>
+
+        <!-- ===== STATIONS (drawn last so they sit on top of lines) ===== -->
+        <!-- helper macro done inline -->
+        <!-- Glucose -->
+        <g class="station" data-id="glucose">
+          <rect class="st-box" x="306" y="44" width="108" height="34" rx="9" fill="var(--coral)"/>
+          <text class="stname" x="360" y="66" text-anchor="middle" font-size="15">Glucose</text>
+          <circle class="hit" cx="360" cy="61" r="26"/>
+        </g>
+        <!-- G6P -->
+        <g class="station" data-id="g6p">
+          <rect class="st-box" x="324" y="134" width="72" height="32" rx="9" fill="var(--coral)"/>
+          <text class="stname" x="360" y="155" text-anchor="middle" font-size="14">G6P</text>
+          <circle class="hit" cx="360" cy="150" r="22"/>
+        </g>
+        <!-- Pyruvate -->
+        <g class="station" data-id="pyruvate">
+          <rect class="st-box" x="306" y="284" width="108" height="33" rx="9" fill="var(--coral)"/>
+          <text class="stname" x="360" y="306" text-anchor="middle" font-size="14.5">Pyruvate</text>
+          <circle class="hit" cx="360" cy="300" r="24"/>
+        </g>
+        <!-- TCA -->
+        <g class="station conduit" data-id="tca">
+          <rect class="st-box" x="312" y="445" width="96" height="33" rx="9" fill="var(--teal)"/>
+          <text class="stname" x="360" y="467" text-anchor="middle" font-size="14">TCA cycle</text>
+          <circle class="hit" cx="360" cy="461" r="24"/>
+        </g>
+        <!-- Citrate -->
+        <g class="station conduit" data-id="citrate">
+          <rect class="st-box" x="318" y="552" width="84" height="32" rx="9" fill="var(--teal)"/>
+          <text class="stname" x="360" y="573" text-anchor="middle" font-size="14">Citrate</text>
+          <circle class="hit" cx="360" cy="568" r="22"/>
+        </g>
+        <!-- Fatty acids -->
+        <g class="station conduit" data-id="fa">
+          <rect class="st-box" x="288" y="682" width="144" height="36" rx="10" fill="var(--teal)"/>
+          <text class="stname" x="360" y="700" text-anchor="middle" font-size="13.5">Palmitate ·</text>
+          <text class="stname" x="360" y="714" text-anchor="middle" font-size="13.5">Stearate</text>
+          <circle class="hit" cx="360" cy="700" r="26"/>
+        </g>
+        <!-- Proliferation terminus -->
+        <g class="station" data-id="prolif">
+          <rect class="st-box" id="prolif-box" x="282" y="798" width="156" height="40" rx="20" fill="var(--teal-deep)"/>
+          <text class="stname" x="360" y="823" text-anchor="middle" font-size="14.5">CM Proliferation</text>
+          <circle class="hit" cx="360" cy="818" r="28"/>
+        </g>
+
+        <!-- dead-end stations -->
+        <g class="station deadend" data-id="glycogen">
+          <rect class="st-box" x="510" y="134" width="96" height="32" rx="9" fill="var(--coral-deep)"/>
+          <text class="stname" x="558" y="155" text-anchor="middle" font-size="13.5">Glycogen</text>
+          <line class="closed-x" x1="546" y1="138" x2="570" y2="162" stroke="#fff" stroke-width="3"/>
+          <line class="closed-x" x1="570" y1="138" x2="546" y2="162" stroke="#fff" stroke-width="3"/>
+          <circle class="hit" cx="558" cy="150" r="24"/>
+        </g>
+        <g class="station deadend" data-id="lactate">
+          <rect class="st-box" x="120" y="284" width="96" height="32" rx="9" fill="var(--coral-deep)"/>
+          <text class="stname" x="168" y="305" text-anchor="middle" font-size="13.5">Lactate</text>
+          <line class="closed-x" x1="156" y1="288" x2="180" y2="312" stroke="#fff" stroke-width="3"/>
+          <line class="closed-x" x1="180" y1="288" x2="156" y2="312" stroke="#fff" stroke-width="3"/>
+          <circle class="hit" cx="168" cy="300" r="24"/>
+        </g>
+        <g class="station deadend" data-id="overflow">
+          <rect class="st-box" x="508" y="324" width="104" height="32" rx="9" fill="var(--coral-deep)"/>
+          <text class="stname" x="560" y="345" text-anchor="middle" font-size="12">TCA overflow</text>
+          <line class="closed-x" x1="548" y1="328" x2="572" y2="352" stroke="#fff" stroke-width="3"/>
+          <line class="closed-x" x1="572" y1="328" x2="548" y2="352" stroke="#fff" stroke-width="3"/>
+          <circle class="hit" cx="560" cy="340" r="22"/>
+        </g>
+
+        <!-- enzyme labels on trunk -->
+        <text class="enzlbl" x="372" y="108" >HK1/2</text>
+        <text class="enzlbl conduit" x="372" y="520">citrate shuttle</text>
+      </svg>
+    </div>
+
+    <!-- ============ CONTROL PANEL ============ -->
+    <div class="panel">
+      <div class="card">
+        <h3>Master regulator</h3>
+        <div class="switch-row">
+          <div class="switch" id="switch" role="switch" tabindex="0" aria-label="Toggle HIF-1 alpha">
+            <div class="knob" id="knob"></div>
+          </div>
+          <div class="switch-text">
+            <div class="big">HIF-1α&nbsp;<span class="on-w">ON</span> <span style="color:var(--muted)">/</span> <span class="off-w">OFF</span></div>
+            <div class="small" id="switchSub">Active — the cul-de-sac is open</div>
+          </div>
+        </div>
+        <div class="narrative" id="narrative"></div>
+      </div>
+
+      <div class="card" id="detail">
+        <h3>Station detail</h3>
+        <div id="detailBody"><span class="hint">Tap any station on the map to inspect the metabolite, its enzyme step, and the measured GC-MS change.</span></div>
+      </div>
+
+      <div class="card" id="bench">
+        <h3>Pharmacology bench</h3>
+        <p class="bench-note">Dissect the WT cul-de-sac with the six-node inhibitor panel. Toggle agents to place their T-bar on the map and read the confirmed NKX2-5 outcome.</p>
+        <div class="pills" id="pills">
+          <div class="pill" data-inh="2DG">2-DG<small>⊣ HK1/2</small></div>
+          <div class="pill" data-inh="DCA">DCA<small>⊣ PDK1</small></div>
+          <div class="pill" data-inh="SKF">SKF<small>⊣ PEPCK</small></div>
+          <div class="pill" data-inh="MZ">MZ-101<small>⊣ GYS1</small></div>
+          <div class="pill" data-inh="BMS">BMS<small>⊣ ACLY</small></div>
+        </div>
+        <div class="readout ns" id="readout"><span class="tag">—</span>No inhibitor applied. Carbon floods the dead ends; proliferation stalls.</div>
+        <div class="bench-lock" id="benchLock"></div>
+      </div>
+
+      <div class="card">
+        <h3>Legend</h3>
+        <div class="legend">
+          <div class="lg"><span class="sw" style="background:var(--coral)"></span>Glycolytic trunk</div>
+          <div class="lg"><span class="sw" style="background:var(--coral-deep)"></span>Dead-end station</div>
+          <div class="lg"><span class="sw" style="background:var(--teal)"></span>Conduit line</div>
+          <div class="lg"><span class="sw" style="background:var(--purple)"></span>Glutamine feed</div>
+          <div class="lg"><span class="sw dot" style="background:var(--amber)"></span>Carbon</div>
+          <div class="lg"><span class="sw" style="background:var(--red)"></span>Closed gate</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot"><b>Model.</b> Convergent genetic and pharmacological evidence in human iPSC-derived cardiomyocytes, 3D cardiac organoids, and four independent in vivo mouse systems (E9.5–E18.5 embryos, P1 and P7 cryoinjury, and adult cardiomyocyte-specific HIF-1α knockout post-MI). The pharmacology bench reflects single-agent and combination NKX2-5 outcomes measured in WT cells; PDK1/PDH is the master gatekeeper. Schematic for visualization — not to scale.</p>
+</div>
+
+<script>
+(function(){
+  const body = document.body;
+  const STATE = { hif:'on', inhibitors:new Set(), selected:null };
+
+  /* ---------- station content ---------- */
+  const STATIONS = {
+    glucose:{name:'Glucose',enz:'uptake · GLUT1 → HK1/2',role:'Carbon source. HIF-1α drives glucose uptake and the glycolytic enzymes that follow.',data:'GC-MS (WT): ↓ 2.27 intracellular',dir:'down',note:'depleted — consumed fast by Warburg glycolysis'},
+    g6p:{name:'Glucose-6-P',enz:'HK1/2 → (GYS1 branch)',role:'First committed branch point. Diverts into glycogen when HIF-1α is high.',data:null},
+    pyruvate:{name:'Pyruvate',enz:'PKM → (LDHA branch)',role:'The decisive fork. PDK1 phosphorylates PDH and blocks entry into the TCA cycle, so pyruvate spills to lactate instead.',data:null},
+    tca:{name:'TCA cycle',enz:'PDH gate · glutamine feed',role:'When the PDH gate opens, carbon enters the cycle and is anaplerotically topped up by glutamine.',data:null},
+    citrate:{name:'Citrate',enz:'citrate shuttle → cytosol',role:'Exported from mitochondria to feed ACLY. The hinge between the cycle and lipogenesis.',data:null},
+    fa:{name:'Palmitate / Stearate',enz:'ACLY → FASN (de novo lipogenesis)',role:'The conduit terminus before growth: newly synthesised fatty acids built from citrate-derived acetyl-CoA.',data:'GC-MS (KO): Palmitate ↑0.07 · Stearate ↑0.11',dir:'up',note:'de novo lipogenesis engaged once HIF-1α is off'},
+    prolif:{name:'CM Proliferation',enz:'terminus',role:'The growth output. Reached only when carbon completes the conduit through ACLY to fatty-acid synthesis.',data:null},
+    glycogen:{name:'Glycogen',enz:'via GYS1',role:'Dead-end storage. A glucose carbon sink under active HIF-1α; the strongest single glucose drain in the panel.',data:'GC-MS (WT): glucose ↓ strongly (MZ-101 ####)',dir:'down',note:'closing GYS1 (MZ-101) gives the largest glucose reduction'},
+    lactate:{name:'Lactate',enz:'via LDHA',role:'The dominant dead end. Pyruvate carbon dumped overboard rather than oxidised.',data:'GC-MS (WT): ↑ 0.34 extracellular',dir:'up',note:'falls only with DCA-containing combinations (##)'},
+    overflow:{name:'TCA overflow',enz:'exported Krebs intermediates',role:'Cycle intermediates leaked out rather than routed to lipogenesis — the third dead end.',data:'GC-MS (WT): ↑ 0.32–0.49 extracellular',dir:'up',note:'exported intermediates accumulate outside the cell'}
+  };
+
+  /* ---------- routes (waypoint arrays in SVG coords) ---------- */
+  const TRUNK = [[360,60],[360,150],[360,300]];
+  const R = {
+    glycogen:[[360,60],[360,150],[560,150]],
+    lactate :[[360,60],[360,150],[360,300],[168,300]],
+    overflow:[[360,60],[360,150],[360,300],[360,340],[560,340]],
+    conduit :[[360,60],[360,150],[360,300],[360,378],[360,461],[360,568],[360,630],[360,700],[360,818]],
+    aclyblock:[[360,60],[360,150],[360,300],[360,378],[360,461],[360,568],[360,620]]
+  };
+  const TERMINAL = { glycogen:'glycogen', lactate:'lactate', overflow:'overflow' };
+
+  /* ---------- inhibitor combination readouts (KC-verified) ---------- */
+  function readoutFor(set){
+    const has=k=>set.has(k);
+    const dca=has('DCA'),dg=has('2DG'),skf=has('SKF'),mz=has('MZ'),bms=has('BMS');
+    // BMS reverses any rescue
+    if(dca && bms) return {cls:'down',tag:'REVERSED',txt:'ACLY blockade shuts the conduit — the DCA rescue is reversed; proliferation falls again.'};
+    if(dca && dg && skf) return {cls:'ns',tag:'NS',txt:'2-DG + SKF gives no rescue; SKF is downstream noise. DCA is doing the work.'};
+    if(dca && dg) return {cls:'up',tag:'RESCUE ★★★★',txt:'2-DG + DCA rescues NKX2-5. Reopening PDH reroutes carbon down the conduit to proliferation.'};
+    if(dca) return {cls:'up',tag:'NKX2-5 ↑',txt:'DCA inhibits PDK1 → PDH reopens. Carbon escapes the cul-de-sac into the conduit.'};
+    if(dg && skf) return {cls:'ns',tag:'NS',txt:'2-DG + SKF is not significant — PEPCK is not the exit that matters.'};
+    if(bms) return {cls:'down',tag:'NKX2-5 ↓',txt:'BMS blocks ACLY, sealing the conduit terminus. Even open upstream, no fatty acids → no growth.'};
+    if(dg) return {cls:'down',tag:'NKX2-5 ↓ (*)',txt:'2-DG alone starves the whole system at hexokinase. Glucose carbon drops; proliferation declines.'};
+    if(mz) return {cls:'ns',tag:'glucose ↓↓↓ (####)',txt:'MZ-101 shuts the glycogen sink — the single strongest glucose reduction — but carbon simply redirects to other dead ends.'};
+    if(skf) return {cls:'ns',tag:'NS',txt:'SKF inhibits PEPCK with little effect. Gluconeogenesis is not the relevant exit.'};
+    return {cls:'ns',tag:'—',txt:'No inhibitor applied. Carbon floods the dead ends; proliferation stalls.'};
+  }
+
+  /* ---------- derived flow state ---------- */
+  function rescued(){ // conduit lit while HIF on, via DCA without BMS
+    return STATE.hif==='on' && STATE.inhibitors.has('DCA') && !STATE.inhibitors.has('BMS');
+  }
+  function aclyBlocked(){ return STATE.inhibitors.has('BMS'); }
+
+  function pickRoute(){
+    if(STATE.hif==='off') return {wp:R.conduit,kind:'prolif'};
+    const inh=STATE.inhibitors;
+    if(inh.has('DCA')){
+      if(inh.has('BMS')) return {wp:R.aclyblock,kind:'aclyblock'};
+      return {wp:R.conduit,kind:'prolif'};
+    }
+    // cul-de-sac: weighted choice among dead ends
+    const opts=[['lactate',0.5]];
+    if(!inh.has('MZ')) opts.push(['glycogen',0.3]);
+    opts.push(['overflow',0.2]);
+    const tot=opts.reduce((s,o)=>s+o[1],0);
+    let r=Math.random()*tot;
+    for(const [k,w] of opts){ if((r-=w)<=0) return {wp:R[k],kind:'dead',term:TERMINAL[k]}; }
+    return {wp:R.lactate,kind:'dead',term:'lactate'};
+  }
+
+  /* ---------- token engine ---------- */
+  const layer=document.getElementById('tokens');
+  const SVGNS='http://www.w3.org/2000/svg';
+  let tokens=[];
+  function segLens(wp){const L=[];for(let i=0;i<wp.length-1;i++){const dx=wp[i+1][0]-wp[i][0],dy=wp[i+1][1]-wp[i][1];L.push(Math.hypot(dx,dy));}return L;}
+  function pointAt(wp,L,dist){
+    let d=dist;
+    for(let i=0;i<L.length;i++){
+      if(d<=L[i]){const t=L[i]?d/L[i]:0;return [wp[i][0]+(wp[i+1][0]-wp[i][0])*t, wp[i][1]+(wp[i+1][1]-wp[i][1])*t];}
+      d-=L[i];
+    }
+    return wp[wp.length-1];
+  }
+  function spawn(){
+    const route=pickRoute();
+    const L=segLens(route.wp);
+    const total=L.reduce((a,b)=>a+b,0);
+    const c=document.createElementNS(SVGNS,'circle');
+    c.setAttribute('r','5.4');
+    c.setAttribute('fill','var(--amber)');
+    c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width','1.4');
+    c.style.filter='drop-shadow(0 1px 2px rgba(0,0,0,.18))';
+    layer.appendChild(c);
+    tokens.push({el:c,wp:route.wp,L,total,dist:0,kind:route.kind,term:route.term,speed:118+Math.random()*26});
+  }
+  function pulseStation(id){
+    const g=document.querySelector(`.station[data-id="${id}"] .st-box`);
+    if(!g) return; g.classList.remove('pulse'); void g.offsetWidth; g.classList.add('pulse');
+  }
+  function prolifPulse(){
+    const g=document.getElementById('prolif-box');
+    g.classList.remove('prolifpulse'); void g.offsetWidth; g.classList.add('prolifpulse');
+  }
+
+  let last=performance.now(), spawnAcc=0;
+  function loop(now){
+    const dt=Math.min(0.05,(now-last)/1000); last=now;
+    // spawn cadence (slower when 2-DG throttles intake)
+    const interval = STATE.inhibitors.has('2DG') && STATE.hif==='on' ? 1.5 : 0.62;
+    spawnAcc+=dt;
+    if(spawnAcc>=interval){ spawnAcc=0; spawn(); }
+    for(let i=tokens.length-1;i>=0;i--){
+      const t=tokens[i]; t.dist+=t.speed*dt;
+      if(t.dist>=t.total){
+        // arrived
+        if(t.kind==='dead') pulseStation(t.term);
+        else if(t.kind==='prolif') prolifPulse();
+        else if(t.kind==='aclyblock'){/* fizzle */}
+        t.el.remove(); tokens.splice(i,1); continue;
+      }
+      const p=pointAt(t.wp,t.L,t.dist);
+      t.el.setAttribute('cx',p[0]); t.el.setAttribute('cy',p[1]);
+      // recolour as it nears proliferation
+      if(t.kind==='prolif' && t.dist/t.total>0.78) t.el.setAttribute('fill','var(--teal)');
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ---------- visual state sync ---------- */
+  function syncFlow(){
+    body.classList.toggle('hif-on',STATE.hif==='on');
+    body.classList.toggle('hif-off',STATE.hif==='off');
+    body.classList.toggle('rescue',rescued());
+    // PDH gate
+    const open = STATE.hif==='off' || (STATE.hif==='on'&&STATE.inhibitors.has('DCA'));
+    document.getElementById('pdh-open').setAttribute('opacity',open?'1':'0');
+    document.getElementById('pdh-closed').setAttribute('opacity',open?'0':'1');
+    // ACLY block
+    document.getElementById('acly-block').setAttribute('opacity',aclyBlocked()?'1':'0');
+    // glycogen station closed marker when MZ active (in HIF-on)
+    const gly=document.querySelector('.station[data-id="glycogen"]');
+    gly.querySelectorAll('.closed-x').forEach(x=>{
+      if(STATE.hif==='on'&&STATE.inhibitors.has('MZ')) x.style.opacity='.7'; else x.style.opacity='';
+    });
+    // state pill
+    document.getElementById('statePill').textContent = STATE.hif==='on' ? 'HIF-1α · ACTIVE' : 'HIF-1α · KNOCKOUT';
+    document.getElementById('switchSub').textContent = STATE.hif==='on'
+      ? 'Active — the cul-de-sac is open' : 'Knocked out — the conduit flows';
+    document.getElementById('narrative').innerHTML = STATE.hif==='on'
+      ? 'Glucose carbon is diverted into <b>dead-end products</b> — lactate, glycogen and TCA overflow. PDK1 keeps the PDH gate shut, so nothing reaches the conduit and <b>proliferation stalls</b>.'
+      : 'PDH opens and glutamine tops up the cycle. Carbon runs <b>citrate → ACLY → de novo fatty acids</b>, the <b>cardioblastic conduit</b> that drives <b>cardiomyocyte proliferation</b>.';
+    // bench enable/disable (pharmacology dissects the WT cul-de-sac only)
+    const bench=document.getElementById('bench');
+    const lock=document.getElementById('benchLock');
+    if(STATE.hif==='off'){
+      bench.classList.add('bench-disabled');
+      lock.textContent='HIF-1α is genetically knocked out — the gatekeeper is already gone, so pharmacological dissection applies to the WT (HIF-active) state. Switch HIF-1α back on to use the bench.';
+    } else {
+      bench.classList.remove('bench-disabled'); lock.textContent='';
+    }
+  }
+
+  function syncReadout(){
+    const r=readoutFor(STATE.inhibitors);
+    const el=document.getElementById('readout');
+    el.className='readout '+r.cls;
+    el.innerHTML=`<span class="tag">${r.tag}</span>${r.txt}`;
+  }
+
+  /* ---------- station detail ---------- */
+  function selectStation(id){
+    STATE.selected=id;
+    document.querySelectorAll('.station').forEach(s=>s.style.opacity='');
+    const s=STATIONS[id]; if(!s) return;
+    const box=document.getElementById('detailBody');
+    let html=`<div class="dname">${s.name}</div><div class="denz">${s.enz}</div><div class="drole">${s.role}</div>`;
+    if(s.data){
+      html+=`<div class="ddata ${s.dir||''}">${s.data}</div>`;
+      if(s.note) html+=`<div class="drole" style="margin-top:7px;font-style:italic">${s.note}</div>`;
+    }
+    box.innerHTML=html;
+  }
+
+  /* ---------- events ---------- */
+  function flip(){ STATE.hif = STATE.hif==='on'?'off':'on'; syncFlow(); }
+  const sw=document.getElementById('switch');
+  sw.addEventListener('click',flip);
+  sw.addEventListener('keydown',e=>{ if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();} });
+
+  document.getElementById('pills').addEventListener('click',e=>{
+    const pill=e.target.closest('.pill'); if(!pill) return;
+    if(STATE.hif!=='on') return;
+    const k=pill.dataset.inh;
+    if(STATE.inhibitors.has(k)){STATE.inhibitors.delete(k);pill.classList.remove('active');}
+    else{STATE.inhibitors.add(k);pill.classList.add('active');}
+    syncFlow(); syncReadout();
+  });
+
+  document.querySelectorAll('.station').forEach(st=>{
+    st.addEventListener('click',()=>selectStation(st.dataset.id));
+  });
+
+  /* ---------- init ---------- */
+  syncFlow(); syncReadout();
+})();
+</script>
+</body>
+</html>
